@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lambton College — Field Extraction Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f7fa;
+            color: #1a1a2e;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 40px 24px;
+        }
+
+        /* Header */
+        .header {
+            margin-bottom: 32px;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 700;
+            color: #1a1a2e;
+            margin-bottom: 4px;
+        }
+
+        .header p {
+            font-size: 14px;
+            color: #6b7280;
+        }
+
+        /* Stats Row */
+        .stats-row {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+
+        .stat-card {
+            flex: 1;
+            background: #fff;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+        }
+
+        .stat-card .label {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #6b7280;
+            margin-bottom: 4px;
+        }
+
+        .stat-card .value {
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        .stat-card.total .value { color: #1a1a2e; }
+        .stat-card.mandatory .value { color: #e63946; }
+        .stat-card.matched .value { color: #2a9d8f; }
+        .stat-card.unmatched .value { color: #f4a261; }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 24px;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: none;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: #fff;
+            color: #6b7280;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+        }
+
+        .tab:hover {
+            background: #e8ecf1;
+        }
+
+        .tab.active {
+            color: #fff;
+        }
+
+        .tab.active[data-tab="mandatory"] {
+            background: #e63946;
+        }
+
+        .tab.active[data-tab="matched"] {
+            background: #2a9d8f;
+        }
+
+        .tab.active[data-tab="unmatched"] {
+            background: #f4a261;
+        }
+
+        .tab .badge {
+            display: inline-block;
+            margin-left: 6px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 10px;
+            padding: 1px 7px;
+            font-size: 12px;
+        }
+
+        .tab:not(.active) .badge {
+            background: #e8ecf1;
+            color: #6b7280;
+        }
+
+        /* Field List */
+        .field-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .field-card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 20px 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .field-card:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+
+        .field-number {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 700;
+            flex-shrink: 0;
+            background: #f0f1f3;
+            color: #6b7280;
+        }
+
+        .field-info {
+            flex: 1;
+        }
+
+        .field-name {
+            font-size: 15px;
+            font-weight: 600;
+            color: #1a1a2e;
+            margin-bottom: 4px;
+        }
+
+        .field-meta {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .field-type {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            background: #eef2ff;
+            color: #4f46e5;
+            padding: 2px 8px;
+            border-radius: 4px;
+        }
+
+        .field-required {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            background: #fef2f2;
+            color: #e63946;
+            padding: 2px 8px;
+            border-radius: 4px;
+        }
+
+        .field-mapping {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .mapping-tag {
+            font-size: 12px;
+            font-weight: 500;
+            padding: 4px 10px;
+            border-radius: 6px;
+        }
+
+        .mapping-tag.matched {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .mapping-tag.unmatched {
+            background: #fef3cd;
+            color: #92400e;
+        }
+
+        .mapping-tag.ai {
+            background: #ede9fe;
+            color: #5b21b6;
+        }
+
+        .confidence {
+            font-size: 11px;
+            font-weight: 600;
+            color: #6b7280;
+        }
+
+        /* Empty state */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #9ca3af;
+        }
+
+        .empty-state svg {
+            width: 48px;
+            height: 48px;
+            margin-bottom: 12px;
+            opacity: 0.5;
+        }
+
+        .empty-state p {
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Lambton College — Field Extraction</h1>
+            <p>Personal Information Registration Page &middot; 22 fields extracted in 141ms</p>
+        </div>
+
+        <div class="stats-row">
+            <div class="stat-card total">
+                <div class="label">Total Fields</div>
+                <div class="value">22</div>
+            </div>
+            <div class="stat-card mandatory">
+                <div class="label">Mandatory</div>
+                <div class="value">14</div>
+            </div>
+            <div class="stat-card matched">
+                <div class="label">Matched</div>
+                <div class="value">8</div>
+            </div>
+            <div class="stat-card unmatched">
+                <div class="label">Unmatched</div>
+                <div class="value">14</div>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" data-tab="mandatory">Mandatory <span class="badge">14</span></button>
+            <button class="tab" data-tab="matched">Matched <span class="badge">8</span></button>
+            <button class="tab" data-tab="unmatched">Unmatched <span class="badge">14</span></button>
+        </div>
+
+        <div class="field-list" id="fieldList"></div>
+    </div>
+
+    <script>
+        const fields = [
+            { id: 1, name: "Applicant's Salutation", type: "dropdown", required: true, mapping: "guardian_details.guardianTitle", confidence: 100, matchType: "direct" },
+            { id: 2, name: "Last/Sur/Family Name", type: "text", required: true, mapping: "Student_details.lastName", confidence: 100, matchType: "direct" },
+            { id: 3, name: "Middle/Additional Name", type: "text", required: false, mapping: null, matchType: "unmatched" },
+            { id: 4, name: "First/Given Name", type: "text", required: false, mapping: "Student_details.firstName", confidence: 100, matchType: "direct" },
+            { id: 5, name: "One Name Only checkbox", type: "checkbox", required: false, mapping: null, matchType: "unmatched" },
+            { id: 6, name: "Date of Birth", type: "date", required: true, mapping: "Student_details.dateOfBirth", confidence: 100, matchType: "direct" },
+            { id: 7, name: "Nationality", type: "dropdown", required: true, mapping: null, matchType: "unmatched" },
+            { id: 8, name: "Mailing Address", type: "text", required: true, mapping: "addresses[0].line1", confidence: 85, matchType: "ai" },
+            { id: 9, name: "Mailing Address 2", type: "text", required: false, mapping: null, matchType: "unmatched" },
+            { id: 10, name: "City", type: "text", required: true, mapping: "addresses[0].city", confidence: 100, matchType: "direct" },
+            { id: 11, name: "Province/State", type: "text", required: false, mapping: "addresses[0].state", confidence: 100, matchType: "direct" },
+            { id: 12, name: "Country", type: "dropdown", required: true, mapping: "addresses[0].country", confidence: 100, matchType: "direct" },
+            { id: 13, name: "Postal Code", type: "text", required: false, mapping: null, matchType: "unmatched" },
+            { id: 14, name: "Telephone with Area Code", type: "text", required: true, mapping: null, matchType: "unmatched" },
+            { id: 15, name: "Applicant Email", type: "text", required: true, mapping: null, matchType: "unmatched" },
+            { id: 16, name: "Passport Number", type: "text", required: true, mapping: null, matchType: "unmatched" },
+            { id: 17, name: "Security Question 1", type: "dropdown", required: true, mapping: null, matchType: "unmatched" },
+            { id: 18, name: "Answer 1", type: "text", required: true, mapping: null, matchType: "unmatched" },
+            { id: 19, name: "Security Question 2", type: "dropdown", required: true, mapping: null, matchType: "unmatched" },
+            { id: 20, name: "Answer 2", type: "text", required: true, mapping: null, matchType: "unmatched" },
+            { id: 21, name: "Security Question 3", type: "dropdown", required: true, mapping: null, matchType: "unmatched" },
+            { id: 22, name: "Answer 3", type: "text", required: true, mapping: null, matchType: "unmatched" },
+        ];
+
+        let activeTab = "mandatory";
+
+        function getFilteredFields(tab) {
+            switch (tab) {
+                case "mandatory":
+                    return fields.filter(f => f.required);
+                case "matched":
+                    return fields.filter(f => f.mapping !== null);
+                case "unmatched":
+                    return fields.filter(f => f.mapping === null);
+                default:
+                    return fields;
+            }
+        }
+
+        function renderMappingTag(field) {
+            if (field.mapping === null) {
+                return `<span class="mapping-tag unmatched">Unmatched</span>`;
+            }
+            if (field.matchType === "ai") {
+                return `
+                    <span class="mapping-tag ai">${field.mapping}</span>
+                    <span class="confidence">${field.confidence}%</span>
+                `;
+            }
+            return `<span class="mapping-tag matched">${field.mapping}</span>`;
+        }
+
+        function renderFields() {
+            const list = document.getElementById("fieldList");
+            const filtered = getFilteredFields(activeTab);
+
+            if (filtered.length === 0) {
+                list.innerHTML = `
+                    <div class="empty-state">
+                        <p>No fields in this category</p>
+                    </div>
+                `;
+                return;
+            }
+
+            list.innerHTML = filtered.map(field => `
+                <div class="field-card">
+                    <div class="field-number">${field.id}</div>
+                    <div class="field-info">
+                        <div class="field-name">${field.name}</div>
+                        <div class="field-meta">
+                            <span class="field-type">${field.type}</span>
+                            ${field.required ? '<span class="field-required">Required</span>' : ''}
+                        </div>
+                    </div>
+                    <div class="field-mapping">
+                        ${renderMappingTag(field)}
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        // Tab switching
+        document.querySelectorAll(".tab").forEach(tab => {
+            tab.addEventListener("click", () => {
+                document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+                tab.classList.add("active");
+                activeTab = tab.dataset.tab;
+                renderFields();
+            });
+        });
+
+        // Initial render
+        renderFields();
+    </script>
+</body>
+</html>
